@@ -283,7 +283,7 @@ export function createCitySystems({THREE:Three=THREE,scene,player,car,getPositio
       robbed:!!memory.robbed,interactions:Number.isFinite(memory.interactions)?memory.interactions:0,
       known:known.has(base.id)||!!memory.known,
       speed:.72+(i%6)*.12,phase:i*1.77,wait:1+(i%5)*.8,action:'routine',model:null,
-      relationship:'Sconosciuto'
+      voiceIndex:(i*5+(base.style||0))%6,dialogueCount:0,relationship:'Sconosciuto'
     };
     if(c.known)known.add(c.id);
     c.model=buildPerson(c,i);c.model.position.set(c.x,0,c.z);scene.add(c.model);citizens.push(c);
@@ -428,19 +428,77 @@ export function createCitySystems({THREE:Three=THREE,scene,player,car,getPositio
     post(c.name,'Qualcuno ha appena rapinato una persona vicino a me!','SEGNALAZIONE');
     return 'Va bene, prendi i contanti. Sono '+money(take)+'. Ti prego, non farmi del male.';
   }
+  const VOICES=[
+    {prefix:['Senti, ','Te la metto così: ','Guarda, '],suffix:['',' Non complicarla.',' Questo è quanto.']},
+    {prefix:['Oh, ','Sai una cosa? ','A dire il vero, '],suffix:['',' Mi fa piacere parlarne.',' Comunque, buona giornata.']},
+    {prefix:['Per essere precisi, ','Direi che ','A mio avviso, '],suffix:['',' È una questione di prospettiva.',' Spero chiarisca le cose.']},
+    {prefix:['Non so se dovrei dirtelo, ma ','Tra noi, ','Te lo dico sottovoce: '],suffix:['',' Non ripeterlo in giro.',' Meglio non attirare attenzioni.']},
+    {prefix:['Allora, ','Mi è capitato proprio ieri: ','Da queste parti, '],suffix:['',' Potrei andare avanti per ore.',' La città è piena di storie.']},
+    {prefix:['Ah, bella domanda. ','Se devo essere sincero, ','Beh, '],suffix:['',' Non prendermi troppo sul serio.',' Ci siamo capiti.']}
+  ];
+  const INTERESTS=['la musica dal vivo','le auto d’epoca','il basket','la cucina di strada','la fotografia notturna','la pesca all’alba','i vecchi film','il design','il ballo','le passeggiate sul lungomare'];
+  const HOBBIES=['colleziono vinili','mi alleno quando stacco','fotografo i palazzi storici','cucino per gli amici','riparo oggetti che gli altri buttano','seguo il campionato locale','vado a pescare nel weekend','suono in un piccolo gruppo','studio architettura e urbanistica','faccio volontariato'];
+  function choose(c,items,salt=0){
+    if(!items.length)return '';
+    const hash=String(c.id).split('').reduce((sum,ch)=>sum+ch.charCodeAt(0),0);
+    const index=(hash+(c.dialogueCount||0)*7+salt*13+c.interactions*3)%items.length;
+    return items[index];
+  }
+  function voice(c,lines,salt=0,withCadence=true){
+    const line=choose(c,lines,salt);
+    if(!withCadence)return line;
+    const style=VOICES[c.voiceIndex%VOICES.length];
+    return choose(c,style.prefix,salt+2)+line+choose(c,style.suffix,salt+5);
+  }
+  function neighborhoodNote(c){
+    const notes={
+      'Downtown':'Qui cambiano gli affitti ogni sei mesi e i cantieri spuntano da un giorno all’altro.',
+      'Little Havana':'La sera si sente musica dalle finestre e i bar restano pieni fino a tardi.',
+      'Ocean Drive':'Il lungomare è bellissimo, ma trovare parcheggio nel fine settimana è un’impresa.',
+      'Arts District':'Tra gallerie, murales e locali nuovi, ogni isolato sembra avere una storia diversa.',
+      'Palm Heights':'È più tranquillo, ma tutti sanno sempre cosa succede nella strada accanto.',
+      'The Port':'Al porto i turni notturni cambiano il ritmo di tutto il quartiere.',
+      'Little Haiti':'I negozi di famiglia tengono vivo il quartiere, anche quando le strade sono vuote.',
+      'South Beach':'La gente viene per divertirsi e poi si dimentica che qui qualcuno ci vive davvero.',
+      'Financial District':'Di giorno tutti corrono; dopo le sei sembra quasi una città diversa.'
+    };
+    return notes[c.home]||'Questo quartiere ha un carattere tutto suo, basta fermarsi ad ascoltare.';
+  }
+  function workDetail(c){
+    const job=String(c.job||'').toLowerCase();
+    if(/paramedic|infermier|medic/.test(job))return 'I turni al pronto soccorso sono imprevedibili: non sai mai quando arriverà la prossima chiamata.';
+    if(/meccanic|elettric/.test(job))return 'Il mio lavoro è capire cosa non funziona prima che qualcuno si faccia male o resti a piedi.';
+    if(/giornal|fotograf/.test(job))return 'Mi interessa quello che succede quando nessuno pensa di essere osservato.';
+    if(/tass|autista|corrier|rider/.test(job))return 'Passo la giornata in strada. Impari a riconoscere il traffico dal rumore, prima ancora di vederlo.';
+    if(/avvocat/.test(job))return 'Le persone arrivano da me quando le cose sono già diventate complicate. Cerco di rimettere ordine.';
+    if(/agente|sicurezza/.test(job))return 'Non è tutto come sembra da fuori. La parte difficile è capire quando intervenire e quando ascoltare.';
+    if(/chef|cuoc|camerier|barista/.test(job))return 'La cucina non perdona la distrazione. Nei momenti di punta capisci chi sa lavorare in squadra.';
+    if(/musicist|designer|architett/.test(job))return 'Cerco di lasciare un segno mio, anche se in questa città tutto cambia velocemente.';
+    if(/portual|pescator/.test(job))return 'Il mare decide gli orari più di qualsiasi capo. Qui si lavora con il tempo e con la pazienza.';
+    if(/student/.test(job))return 'Studio quando riesco e lavoro per pagarmi le spese. Non è semplice tenere insieme tutto.';
+    if(/imprend|immobiliar/.test(job))return 'Ogni decisione è un rischio. Se non conosci le persone con cui tratti, prima o poi lo paghi.';
+    return c.bio||'È un lavoro che mi tiene occupato più del previsto.';
+  }
   function respond(c,raw){
     const t=raw.toLowerCase().trim();
-    if(!t)return 'Dimmi, ti ascolto.';
-    if(/(che ora|che ore|orario|ora è)/.test(t))return 'Sono le '+clockText(simMinutes)+'. Qui il tempo sembra correre più in fretta del normale.';
-    if(/(meteo|piove|tempo fuori|caldo|temperatura)/.test(t))return 'In questo momento il tempo è '+weather.toLowerCase()+'. A Vice Coast può cambiare molto in fretta.';
+    c.dialogueCount=(c.dialogueCount||0)+1;
+    if(!t)return voice(c,['Dimmi pure.','Ti ascolto, che succede?','Vai, sono qui.'],1);
+    if(/(che ora|che ore|orario|ora è)/.test(t)){
+      const hour=Math.floor(simMinutes/60)%24;
+      const context=hour<6?'La città a quest’ora è quasi irriconoscibile.':hour<12?'La mattina qui parte sempre troppo in fretta.':hour<18?'Il traffico sta aumentando con la fine dei turni.':'Le luci si accendono e il quartiere cambia faccia.';
+      return voice(c,['Sono le '+clockText(simMinutes)+'. '+context,clockText(simMinutes)+', per l’esattezza. '+context,'Guarda l’ora: '+clockText(simMinutes)+'. '+context],2);
+    }
+    if(/(meteo|piove|tempo fuori|caldo|temperatura)/.test(t)){
+      const detail=weather.toLowerCase().includes('pioggia')?'Le strade diventano scivolose e la visibilità cala.':weather.toLowerCase().includes('foschia')?'Con questa foschia si fa fatica a vedere oltre l’incrocio.':'Per ora si sta bene fuori, ma sulla costa il tempo cambia in fretta.';
+      return voice(c,['Adesso è '+weather.toLowerCase()+'. '+detail,'Direi '+weather.toLowerCase()+'. '+detail,'Ho dato un’occhiata fuori: '+weather.toLowerCase()+'. '+detail],3);
+    }
     if(/(rapin|dammi i soldi|svuota le tasche|portafoglio)/.test(t))return robbery(c);
     if(/(ti uccido|ti ammazzo|ti faccio male|ti sparo|minacci)/.test(t)){
       c.fear=clamp(c.fear+35,0,100);c.trust=clamp(c.trust-28,0,100);
       const witnesses=nearbyWitnesses(c);
-      if(witnesses.length)callPolice(witnesses[0],'Minaccia denunciata da un cittadino');
-      else changeWanted(1,'Minaccia in luogo pubblico');
+      if(witnesses.length)callPolice(witnesses[0],'Minaccia denunciata da un cittadino');else changeWanted(1,'Minaccia in luogo pubblico');
       c.action='flee';c.wait=1;
-      return c.fear>70?'Per favore, calmati. Ti darò quello che vuoi, ma non avvicinarti.':'Non è divertente. Fai un passo indietro.';
+      return voice(c.fear>70?['Va bene, calmati. Non voglio problemi, mi allontano.','Non avvicinarti. Prendi quello che vuoi, ma lasciami stare.','Ti prego, non fare sciocchezze.']:['Fai un passo indietro. Non sto scherzando.','Non mi piace il tono. Stai lontano.','Ho già visto come finisce: non costringermi a chiamare aiuto.'],4);
     }
     const give=t.match(/(?:offro|offri|ti do|ti dò|dare|regalo|pago|pagarti|ecco)\s+(?:\$|€)?\s*(\d{1,6})/);
     if(give){
@@ -448,58 +506,72 @@ export function createCitySystems({THREE:Three=THREE,scene,player,car,getPositio
       if(amount>0&&amount<=cash){
         cash-=amount;c.gratitude=clamp(c.gratitude+Math.min(35,amount/8),0,100);c.trust=clamp(c.trust+Math.min(28,amount/12),0,100);
         updateTop();post(c.name,'Qualcuno mi ha aiutato con '+money(amount)+'.','RETE DI CONTATTI');
-        return amount>250?'Non so cosa dire. È una somma importante. Mi ricorderò di questo gesto.':'Grazie. Non me lo aspettavo, davvero.';
+        return voice(c,amount>250?['Non dovevi farlo. È una somma importante, non la dimenticherò.','Questo cambia parecchio le cose per me. Grazie davvero.','Non so come ricambiare un gesto del genere.']:['Grazie, mi dai una mano concreta.','Lo apprezzo, sul serio.','Non me l’aspettavo. Ti devo un favore.'],5);
       }
-      return amount>cash?'Non hai abbastanza contanti con te.':'Non capisco quanto vuoi offrirmi.';
+      return amount>cash?'Non hai abbastanza contanti con te.':'Non ho capito quanto vuoi offrirmi.';
     }
-    if(/(come ti chiami|tu chi sei|il tuo nome|nome hai)/.test(t))return 'Mi chiamo '+c.name+'. Ho '+c.age+' anni e lavoro come '+c.job.toLowerCase()+'.';
-    if(/(quanti anni|che età|anni hai)/.test(t))return 'Ho '+c.age+' anni. Il tempo passa in fretta da queste parti.';
-    if(/(che lavoro|cosa fai|di cosa ti occupi|professione)/.test(t))return 'Lavoro come '+c.job.toLowerCase()+'. Vivo a '+c.home+'. '+c.bio;
-    if(/(dove vivi|dove abiti|casa tua|quartiere)/.test(t))return 'Abito a '+c.home+'. '+(c.job==='Tassista'?'Conosco ogni strada di Vice Coast.':'È un quartiere che ha cambiato faccia molte volte.');
-    if(/(sposat|fidanzat|single|relazione|famiglia|figli)/.test(t))return 'La mia situazione? '+c.marital+'. Preferisco non raccontare tutto a chi ho appena conosciuto.';
+    if(/(come ti chiami|tu chi sei|il tuo nome|nome hai)/.test(t))
+      return voice(c,['Sono '+c.name+'. Ho '+c.age+' anni e lavoro come '+c.job.toLowerCase()+'.','Mi chiamo '+c.name+'. Qui mi conoscono soprattutto per il mio lavoro da '+c.job.toLowerCase()+'.',c.name+'. '+c.age+' anni, residente a '+c.home+'. Il resto lo scoprirai conoscendomi.'],6,false);
+    if(/(quanti anni|che età|anni hai)/.test(t))
+      return voice(c,['Ne ho '+c.age+'. Abbastanza per aver imparato qualche lezione.','Ho '+c.age+' anni. Non è l’età che mi definisce, comunque.','Sono classe di '+(2026-c.age)+'. Il tempo passa, eh?'],7);
+    if(/(che lavoro|cosa fai|di cosa ti occupi|professione)/.test(t))
+      return voice(c,[c.job+'. '+workDetail(c),'Lavoro come '+c.job.toLowerCase()+'. '+workDetail(c),'Mi occupo di '+c.job.toLowerCase()+'. '+workDetail(c)],8);
+    if(/(dove vivi|dove abiti|casa tua|quartiere)/.test(t))
+      return voice(c,['Sto a '+c.home+'. '+neighborhoodNote(c),'Vivo a '+c.home+'. '+neighborhoodNote(c),'Il mio quartiere è '+c.home+'. '+neighborhoodNote(c)],9);
+    if(/(sposat|fidanzat|single|relazione|famiglia|figli)/.test(t))
+      return voice(c,['La mia situazione? '+c.marital+'. Non è una storia da raccontare in due parole.','Sono '+c.marital.toLowerCase()+'. La vita privata qui è già abbastanza complicata.','Diciamo che sono '+c.marital.toLowerCase()+'. Preferisco conoscere le persone prima di parlare di famiglia.'],10);
     if(/(come stai|tutto bene|come va|ciao|salve|buongiorno|buonasera)/.test(t)){
-      if(c.fear>60)return 'A dire il vero non mi sento tranquillo vicino a te. Vorrei solo che la giornata finisse senza guai.';
-      if(c.gratitude>50)return 'Molto meglio da quando ci siamo conosciuti. Come posso ricambiare?';
-      return c.temper>.7?'Bene, grazie. Giornata intensa, ma non mi lamento.':'Si tira avanti. Questa città non dorme mai.';
+      if(c.fear>60)return voice(c,['Non proprio. Preferirei che tu mi lasciassi un po’ di spazio.','Sto in allerta da quando sei arrivato. Non cerco guai.','Meglio non avvicinarti troppo, almeno per ora.'],11);
+      if(c.gratitude>50)return voice(c,['Meglio da quando ci siamo conosciuti. Come posso ricambiare?','Oggi va decisamente meglio. Mi ricordo di quello che hai fatto.','Bene, e devo anche ringraziare te per questo.'],12);
+      return voice(c,['Giornata lunga. '+neighborhoodNote(c),'Non mi lamento. Ho un paio di cose da sistemare prima di sera.','Si va avanti. '+workDetail(c)],13);
     }
     if(/(scusa|mi dispiace|perdon|non volevo)/.test(t)){
       c.anger=clamp(c.anger-22,0,100);c.trust=clamp(c.trust+8,0,100);
-      return 'Apprezzo le scuse. Le parole contano, ma anche quello che farai da adesso.';
+      return voice(c,['Apprezzo che tu l’abbia detto. Vediamo cosa succede adesso.','Va bene, accetto le scuse. Ma dammi un motivo per fidarmi.','Non è tutto risolto, però almeno hai avuto il coraggio di parlarne.'],14);
     }
     if(/(polizia|poliziotto|agente|911)/.test(t)){
-      if(wanted)return 'La polizia è già in allerta. Non peggiorare la situazione.';
-      return c.job==='Agente di polizia fuori servizio'?'Sono un agente, anche se oggi non porto la divisa. Mantieni la calma.':'Qui la polizia passa spesso, ma non sempre in tempo. Se c’è un pericolo reale, chiama il 911.';
+      if(wanted)return voice(c,['La polizia è già in allerta. Non peggiorare la situazione.','Ho visto una pattuglia poco fa. Ti conviene calmarti.','Non so cosa tu abbia fatto, ma le radio stanno parlando di te.'],15);
+      return c.job==='Agente di polizia fuori servizio'
+        ?voice(c,['Sono un agente, anche se oggi non porto la divisa. Mantieni la calma.','Conosco le procedure. Se c’è un problema reale, dimmelo chiaramente.'],16)
+        :voice(c,['Le pattuglie passano spesso da qui, soprattutto la sera.','Quando serve davvero, non sempre arrivano in tempo.','Se c’è un pericolo concreto, chiama il 911. Io posso testimoniare.'],17);
     }
     if(/(lavoro|assum|soldi|debito|guadagn|affare|contratto)/.test(t)){
-      if(c.job==='Meccanico')return 'Posso dare un’occhiata alla tua auto. Una riparazione semplice costa 180 dollari. Se torni con un lavoro serio, ne parliamo.';
-      if(c.job==='Avvocata')return 'Posso aiutarti a capire una questione legale. Prima dovrei conoscere i dettagli e sapere con chi ho a che fare.';
-      if(c.job==='Imprenditore')return 'Gli affari si fanno con fiducia e garanzie. Presentati con una proposta concreta e forse troveremo un accordo.';
-      return 'In questo momento non ho un lavoro da offrirti. Ma la città è piena di occasioni, basta conoscere le persone giuste.';
+      if(/meccanic|elettric/.test(c.job.toLowerCase()))return voice(c,['Portami l’auto e ti faccio un preventivo. Una riparazione semplice parte da 180 dollari.','In officina c’è sempre posto per chi sa lavorare. Prima però fammi vedere il problema.'],18);
+      if(/avvocat/.test(c.job.toLowerCase()))return voice(c,['Posso assisterti, ma prima devo capire i fatti e sapere con chi ho a che fare.','Un accordo serio parte da documenti chiari, non da promesse.'],19);
+      if(/imprend|immobiliar/.test(c.job.toLowerCase()))return voice(c,['Gli affari si fanno con garanzie e fiducia. Hai una proposta concreta?','Valuto investimenti e collaborazioni, ma non metto soldi su un’intuizione.'],20);
+      if(/cuoc|chef|camerier|barista/.test(c.job.toLowerCase()))return voice(c,['Nel mio locale cerco persone affidabili. Passa prima dell’apertura e parliamo.','Se sai lavorare sotto pressione, nel settore della ristorazione c’è sempre bisogno.'],21);
+      return voice(c,['Non ho un posto libero adesso, ma posso dirti dove cercano personale: prova a chiedere in '+c.home+'.','Sto cercando di sistemare le mie cose prima di prendere altri impegni.','La città offre occasioni, ma devi conoscere qualcuno che si fidi di te.'],22);
     }
     if(/(aiut|ferit|medic|ambulanz|male)/.test(t)){
-      if(c.job==='Paramedica')return 'Sono una paramedica. Se qualcuno è ferito davvero, posso chiamare un mezzo di soccorso. Non aspettare che sia troppo tardi.';
-      return 'Mi dispiace, non sono un medico. Posso però aiutarti a trovare una clinica nel quartiere.';
+      if(/paramedic|infermier/.test(c.job.toLowerCase()))return voice(c,['Sono del pronto soccorso. Dimmi dove si trova la persona ferita e cosa è successo.','Posso aiutare in un’emergenza. Non spostare la persona se sospetti una lesione alla schiena.'],23);
+      return voice(c,['Non sono un medico, ma posso indicarti la clinica più vicina a '+c.home+'.','Se è grave, chiama subito i soccorsi. Posso restare qui come testimone.'],24);
     }
     if(/(bella|bellissima|compliment|piacere|simpatic)/.test(t)){
       c.trust=clamp(c.trust+5,0,100);
-      return c.temper>.55?'Grazie, è gentile da parte tua.':'Non sono abituato a ricevere complimenti da sconosciuti.';
+      return voice(c,['Grazie, è gentile da parte tua.','Non sono abituato a complimenti così diretti.','Mi hai fatto sorridere, lo ammetto.','Apprezzo. Anche tu sembri una persona interessante.'],25);
     }
     if(/(ricord|promess|ultima volta|già parlato)/.test(t)){
-      const memory=memories[c.id]||{};
-      if(c.memory==='sfumata'&&c.interactions>3)return 'Mi ricordo di te, credo... Ci siamo già incontrati, ma mi sfugge il motivo. So che non mi eri indifferente.';
-      if(c.memory==='discontinua'&&c.interactions>4)return 'Aspetta, mi ricordi dove ci siamo conosciuti? Ho avuto una settimana confusa.';
-      return memory.firstMeeting?'Certo che mi ricordo. La prima volta ci siamo incontrati alle '+memory.firstMeeting+'.':'Non ci conosciamo ancora bene, ma ricorderò questa conversazione.';
+      const memory=memories[c.id]||{},last=(records[c.id]||[]).filter(m=>m.who==='player').slice(-2);
+      if(c.memory==='sfumata'&&c.interactions>3)return voice(c,['Mi ricordo di te, ma i dettagli mi sfuggono. Dammi un indizio.','Il tuo volto non mi è nuovo. È stata una giornata confusa, però.'],26);
+      if(c.memory==='discontinua'&&c.interactions>4)return voice(c,['Aspetta, mi ricordi dove ci siamo conosciuti? Ho avuto una settimana piena.','So di averti già visto, ma non voglio inventare ricordi.'],27);
+      return memory.firstMeeting?voice(c,['Certo. La prima volta ci siamo incontrati alle '+memory.firstMeeting+'.','Mi ricordo: era circa le '+memory.firstMeeting+'. L’ultima volta mi avevi chiesto: '+(last[last.length-1]?.text||'parlato del quartiere')+'.'],28):'Non ci conosciamo ancora bene, ma ricordo questa conversazione.';
     }
-    if(/(grazie|gentile)/.test(t)){c.gratitude=clamp(c.gratitude+4,0,100);return 'Figurati. In una città così, ogni tanto bisogna darsi una mano.';}
-    const fallback=[
-      'Capisco cosa intendi, anche se non sono sicuro di essere d’accordo. Cosa ti ha portato qui?',
-      'Non se ne parla molto, ma negli ultimi giorni il quartiere è cambiato parecchio.',
-      'Dipende da chi lo chiede. Non ti conosco ancora abbastanza per raccontarti tutto.',
-      'È una domanda interessante. Oggi ho la testa piena di altre cose, però.',
-      'Ho visto tante cose in questa città. Non tutte meritano di essere raccontate.'
+    if(/(grazie|gentile)/.test(t)){c.gratitude=clamp(c.gratitude+4,0,100);return voice(c,['Figurati. Ogni tanto bisogna darsi una mano.','Non c’è di che. Magari un giorno potrò ricambiare.','Tranquillo, non l’ho fatto per avere qualcosa in cambio.'],29);}
+    if(/(cosa ti piace|tempo libero|hobby|passioni|musica|mangi|cibo|sport)/.test(t)){
+      const interest=INTERESTS[(c.voiceIndex*3+c.id.length)%INTERESTS.length],hobby=HOBBIES[(c.voiceIndex*5+c.age)%HOBBIES.length];
+      return voice(c,['Quando stacco, '+hobby+'. Mi piace anche '+interest+'.','Mi prendo tempo per '+interest+'. Non capita spesso, ma mi aiuta a staccare.','La mia piccola passione è '+interest+'. Fuori dal lavoro '+hobby+'.'],30);
+    }
+    if(/(quartiere|zona|strada|città|vice coast)/.test(t))return voice(c,[neighborhoodNote(c),'A '+c.home+' la gente si conosce ancora, anche se il quartiere sta cambiando. '+neighborhoodNote(c),'Dipende dall’ora: di giorno '+c.home+' è un posto, la sera ne diventa un altro. '+neighborhoodNote(c)],31);
+    if(/(perché|come mai|secondo te|che ne pensi|opinione)/.test(t))return voice(c,[c.bio+' '+neighborhoodNote(c),'Per me conta soprattutto '+(c.temper>.65?'potersi fidare delle persone.':'non farsi trascinare nei problemi degli altri.')+' '+workDetail(c),'Non ho una risposta semplice. '+workDetail(c)],32);
+    const generic=[
+      ['Non è una domanda che mi fanno spesso. Tu cosa ne pensi?','A essere sincero, oggi ho la testa piena. Di cosa volevi parlare?','Questo mi ricorda una cosa successa al lavoro. '+workDetail(c)],
+      ['Sai, a '+c.home+' ho imparato a osservare prima di parlare. '+neighborhoodNote(c),'Non sono del tutto d’accordo, ma capisco il tuo punto.','Mi hai fatto venire in mente '+INTERESTS[(c.voiceIndex+3)%INTERESTS.length]+'.'],
+      ['Interessante. Nel mio lavoro vedo spesso il lato meno evidente delle cose. '+workDetail(c),'Dipende da chi lo chiede e da quanto è disposto ad ascoltare.','Non ho una risposta pronta. Preferisco pensarci un momento.'],
+      ['Non so ancora se posso fidarmi di te. '+neighborhoodNote(c),'Forse. Ma non voglio parlare troppo di certe cose in strada.','Ho imparato a non raccontare tutto al primo incontro.'],
+      ['Questa città è piena di storie. '+c.bio,'Mi è successa una cosa simile la settimana scorsa, ma è una lunga storia.','Aspetta, questa cosa mi ricorda il turno di ieri. '+workDetail(c)],
+      ['Ah, se avessi un dollaro per ogni volta che sento questa domanda...','Bella domanda. La risposta cambia a seconda di chi paga il conto.','Potrei risponderti seriamente, ma rovinerei la serata.']
     ];
-    const idx=(c.interactions+t.length+c.id.length)%fallback.length;
-    return fallback[idx];
+    return voice(c,generic[c.voiceIndex%generic.length],33);
   }
 
   function renderPhone(){
