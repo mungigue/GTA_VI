@@ -153,33 +153,128 @@ export function createCitySystems({THREE:Three=THREE,scene,player,car,getPositio
   function buildPerson(c,index){
     const g=new Three.Group();
     g.name='citizen-'+c.id;
-    const skinPalette=[0xb9795e,0x8d5b47,0xd4a17e,0x654332,0xe0b18e,0xa96f55];
+    const skinPalette=[0x8c5744,0xb9795e,0xd4a17e,0x654332,0xe0b18e,0xa96f55,0x9b694f,0x704b3a,0xc58a68,0x4f342b,0xe8c19c,0x93604c];
+    const clothingPalette=[0x34566a,0x76513d,0x9a6756,0x263e48,0x8c4c58,0x475f4d,0x6a587b,0x9b8056,0x59666e,0x385d67,0x7d6654,0x5a5960,0x667b83,0x8a6e53,0x5b6b54,0x9b5550,0x405e78,0x7a7c7d];
+    const pantsPalette=[0x252d35,0x39404a,0x55483d,0x1d3038,0x3f3d48,0x48483d,0x273b4a,0x615347];
+    const hairPalette=[0x211c1a,0x473026,0x17191b,0x72563c,0x9b7650,0x2d2925,0x51483e,0x292d32];
     const skin=new Three.MeshStandardMaterial({color:skinPalette[index%skinPalette.length],roughness:.88});
-    const clothes=new Three.MeshStandardMaterial({color:COLORS[index%COLORS.length],roughness:.88});
-    const pants=new Three.MeshStandardMaterial({color:[0x252d35,0x39404a,0x55483d,0x1d3038][index%4],roughness:.94});
-    const shoes=new Three.MeshStandardMaterial({color:0x171b1d,roughness:.9});
-    const torso=new Three.Mesh(new Three.CapsuleGeometry(.29,.72,5,10),clothes);torso.position.y=1.27;g.add(torso);
-    const head=new Three.Mesh(new Three.SphereGeometry(.235,16,14),skin);head.position.y=2.03;g.add(head);
-    const hair=new Three.Mesh(new Three.SphereGeometry(.245,14,10),new Three.MeshStandardMaterial({color:[0x211c1a,0x473026,0x17191b,0x72563c][index%4],roughness:1}));hair.position.set(0,2.13,-.025);hair.scale.set(1,.7,1);g.add(hair);
-    const legs=[],arms=[];
+    const clothes=new Three.MeshStandardMaterial({color:clothingPalette[(index*7)%clothingPalette.length],roughness:.9});
+    const pants=new Three.MeshStandardMaterial({color:pantsPalette[(index*3)%pantsPalette.length],roughness:.94});
+    const shoes=new Three.MeshStandardMaterial({color:index%5===0?0x5b5147:0x171b1d,roughness:.9});
+    const hairMat=new Three.MeshStandardMaterial({color:hairPalette[(index*5)%hairPalette.length],roughness:.98});
+    const bodyType=index%4;
+    const torso=new Three.Mesh(new Three.CapsuleGeometry(bodyType===1?.235:.255,bodyType===2?.66:.60,7,12),clothes);
+    torso.position.y=1.34;torso.scale.set(bodyType===2?1.12:.96,1,bodyType===3?1.02:.88);g.add(torso);
+    const pelvis=new Three.Mesh(new Three.SphereGeometry(.22,16,12),pants);
+    pelvis.position.y=.88;pelvis.scale.set(1,.72,.86);g.add(pelvis);
+    const neck=new Three.Mesh(new Three.CylinderGeometry(.065,.085,.16,12),skin);neck.position.y=1.82;g.add(neck);
+    const head=new Three.Mesh(new Three.SphereGeometry(.19,20,16),skin);
+    head.position.y=2.045;head.scale.set(bodyType===1?.92:.86,bodyType===2?1.14:1.04,.91);g.add(head);
+    const nose=new Three.Mesh(new Three.SphereGeometry(.044,10,8),skin);
+    nose.position.set(0,2.035,-.171);nose.scale.set(.72,1.05,.82);g.add(nose);
     for(const side of [-1,1]){
-      const leg=new Three.Mesh(new Three.CapsuleGeometry(.105,.57,4,8),pants);leg.position.set(side*.16,.49,0);g.add(leg);legs.push(leg);
-      const shoe=new Three.Mesh(new Three.BoxGeometry(.24,.12,.38),shoes);shoe.position.set(side*.16,.1,-.07);g.add(shoe);
-      const arm=new Three.Mesh(new Three.CapsuleGeometry(.085,.55,4,8),skin);arm.position.set(side*.37,1.3,0);arm.rotation.z=side*.09;g.add(arm);arms.push(arm);
+      const ear=new Three.Mesh(new Three.SphereGeometry(.052,10,8),skin);
+      ear.position.set(side*.179,2.04,-.005);ear.scale.set(.62,1,.75);g.add(ear);
     }
-    const accessory=index%4===0?new Three.Mesh(new Three.BoxGeometry(.38,.09,.28),new Three.MeshStandardMaterial({color:0x292d30,roughness:.8})):null;
-    if(accessory){accessory.position.set(0,1.73,.02);g.add(accessory);}
-    g.userData={legs,arms,phase:index*.93,walking:false};
+    const hairStyle=index%5;
+    if(hairStyle===0){
+      const hair=new Three.Mesh(new Three.SphereGeometry(.197,16,12),hairMat);
+      hair.position.set(0,2.16,.025);hair.scale.set(1,.58,1.03);g.add(hair);
+    }else if(hairStyle===1){
+      const hair=new Three.Mesh(new Three.SphereGeometry(.205,14,12),hairMat);
+      hair.position.set(0,2.14,.005);hair.scale.set(1,.83,1);g.add(hair);
+      for(let k=0;k<5;k++){
+        const curl=new Three.Mesh(new Three.SphereGeometry(.064,8,7),hairMat);
+        const a=k/5*Math.PI*2;curl.position.set(Math.cos(a)*.14,2.21,.02+Math.sin(a)*.12);g.add(curl);
+      }
+    }else if(hairStyle===2){
+      const hair=new Three.Mesh(new Three.CapsuleGeometry(.085,.24,4,8),hairMat);
+      hair.position.set(0,2.18,.15);hair.scale.set(1,1,1.25);g.add(hair);
+    }else if(hairStyle===3){
+      const hair=new Three.Mesh(new Three.SphereGeometry(.19,14,12),hairMat);
+      hair.position.set(0,2.13,.055);hair.scale.set(1,.47,1.15);g.add(hair);
+      const bun=new Three.Mesh(new Three.SphereGeometry(.105,10,8),hairMat);
+      bun.position.set(0,2.17,.22);g.add(bun);
+    }else{
+      const hair=new Three.Mesh(new Three.SphereGeometry(.185,14,10),hairMat);
+      hair.position.set(0,2.16,.025);hair.scale.set(.96,.38,.98);g.add(hair);
+    }
+    const legs=[],arms=[],knees=[],elbows=[];
+    for(const side of [-1,1]){
+      const hip=new Three.Group();hip.position.set(side*.135,.88,0);g.add(hip);legs.push(hip);
+      const thigh=new Three.Mesh(new Three.CapsuleGeometry(.092,.39,5,9),pants);thigh.position.y=-.23;hip.add(thigh);
+      const knee=new Three.Group();knee.position.y=-.46;hip.add(knee);knees.push(knee);
+      const shin=new Three.Mesh(new Three.CapsuleGeometry(.069,.36,5,9),pants);shin.position.y=-.19;knee.add(shin);
+      const foot=new Three.Mesh(new Three.CapsuleGeometry(.065,.18,4,8),shoes);
+      foot.rotation.x=Math.PI/2;foot.scale.set(1,.76,1.15);foot.position.set(0,-.39,-.075);knee.add(foot);
+      const shoulder=new Three.Group();shoulder.position.set(side*.30,1.62,0);g.add(shoulder);arms.push(shoulder);
+      const upper=new Three.Mesh(new Three.CapsuleGeometry(.075,.31,5,9),clothes);upper.position.y=-.19;shoulder.add(upper);
+      const elbow=new Three.Group();elbow.position.y=-.39;shoulder.add(elbow);elbows.push(elbow);
+      const forearm=new Three.Mesh(new Three.CapsuleGeometry(.06,.29,5,9),index%3===0?clothes:skin);
+      forearm.position.y=-.16;elbow.add(forearm);
+      const hand=new Three.Mesh(new Three.SphereGeometry(.064,10,8),skin);hand.position.y=-.32;elbow.add(hand);
+    }
+    if(index%4===0){
+      const collar=new Three.Mesh(new Three.CylinderGeometry(.105,.12,.12,12),clothes);
+      collar.position.y=1.77;g.add(collar);
+    }
+    if(index%6===1){
+      const cap=new Three.Mesh(new Three.SphereGeometry(.205,14,8,0,Math.PI*2,0,Math.PI*.48),hairMat);
+      cap.position.set(0,2.19,.01);g.add(cap);
+      const brim=new Three.Mesh(new Three.CylinderGeometry(.17,.17,.025,20),hairMat);
+      brim.scale.set(1,.7,1.2);brim.position.set(0,2.13,-.055);g.add(brim);
+    }
+    if(index%7===3){
+      const bag=new Three.Mesh(new Three.BoxGeometry(.27,.42,.15),new Three.MeshStandardMaterial({color:0x303a3d,roughness:.9}));
+      bag.position.set(0,1.24,.25);g.add(bag);
+    }
+    g.scale.setScalar(.92+(index%7)*.025);
+    g.userData={legs,arms,knees,elbows,torso,head,phase:index*.93,walking:false};
     g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
     return g;
   }
 
-  PROFILES.forEach((base,i)=>{
+  const FIRST_NAMES=['Amara','Noah','Camila','Ethan','Zoe','Mateo','Layla','Javier','Aaliyah','Luca','Naomi','Diego','Mila','Eli','Valentina','Adrian','Imani','Theo','Sienna','Rafael','Jade','Gabriel','Maya','Owen','Kiara','Nico','Elise','Malik','Sofia','Andre'];
+  const LAST_NAMES=['Brooks','Rivera','Bennett','Sullivan','Cruz','Morgan','Hayes','Patel','Foster','Reyes','Washington','Kim','Mitchell','Diaz','Cooper','Price','Campbell','Ward','Ramirez','Turner','Collins','Parker','Young','Morris','Scott','Torres','Gray','Baker','Kelly','Howard'];
+  const JOBS=['Cameriera','Musicista','Architetto','Addetto alla sicurezza','Infermiera','Studente','Commessa','Corriere','Fotografa','Elettricista','Cuoco','Agente immobiliare','Pescatore','Designer','Autista'];
+  const HOMES=['Downtown','Little Havana','Ocean Drive','Arts District','Palm Heights','The Port','Little Haiti','South Beach','Financial District'];
+  const citizenProfiles=[...PROFILES];
+  for(let n=0;n<28;n++){
+    const template=PROFILES[n%PROFILES.length];
+    const job=JOBS[(n*7)%JOBS.length],home=HOMES[(n*5+2)%HOMES.length];
+    citizenProfiles.push({
+      ...template,id:'resident-'+String(n+1).padStart(2,'0'),
+      name:FIRST_NAMES[(n*7)%FIRST_NAMES.length]+' '+LAST_NAMES[(n*11)%LAST_NAMES.length],
+      age:21+(n*7)%49,job,home,style:12+n,shift:(n*3)%24,
+      temper:.32+((n*17)%58)/100,memory:n%3===0?'sfumata':'nitida',
+      marital:['Single','Sposato','Separata','Relazione stabile','Vedovo'][n%5],
+      bio:'Vive e lavora a '+home+'. '+job+' di professione, conosce bene le abitudini del quartiere e ha una propria routine quotidiana.'
+    });
+  }
+  function sidewalkRoute(index){
+    const horizontal=index%2===0;
+    const lineIndex=((index*5+Math.floor(index/3))%9)-4;
+    const line=lineIndex*100;
+    const lineHalf=Math.abs(lineIndex)%2===0?9:6.75;
+    const side=Math.floor(index/2)%2===0?-1:1;
+    const lane=line+side*(lineHalf+5.2);
+    const blockIndex=((index*7+Math.floor(index/9))%8)-4;
+    const nextIndex=blockIndex+1;
+    const start=blockIndex*100+(Math.abs(blockIndex)%2===0?9:6.75)+2.5;
+    const end=nextIndex*100+(Math.abs(nextIndex)%2===0?9:6.75)-2.5;
+    const t=((index*37)%101)/100;
+    const along=start+t*(end-start);
+    return horizontal
+      ?{x:along,z:lane,axis:'x',lane,routeMin:start,routeMax:end}
+      :{x:lane,z:along,axis:'z',lane,routeMin:start,routeMax:end};
+  }
+  citizenProfiles.forEach((base,i)=>{
     const memory=citizensSaved[base.id]||{};
-    const anchor=ANCHORS[i];
+    const route=sidewalkRoute(i);
     const c={
       ...base,
-      x:anchor[0],z:anchor[1],targetX:anchor[0],targetZ:anchor[1],
+      x:route.x,z:route.z,targetX:route.x,targetZ:route.z,
+      routeAxis:route.axis,lane:route.lane,routeMin:route.routeMin,routeMax:route.routeMax,
       trust:Number.isFinite(memory.trust)?memory.trust:26,
       fear:Number.isFinite(memory.fear)?memory.fear:0,
       respect:Number.isFinite(memory.respect)?memory.respect:10,
@@ -187,7 +282,7 @@ export function createCitySystems({THREE:Three=THREE,scene,player,car,getPositio
       gratitude:Number.isFinite(memory.gratitude)?memory.gratitude:0,
       robbed:!!memory.robbed,interactions:Number.isFinite(memory.interactions)?memory.interactions:0,
       known:known.has(base.id)||!!memory.known,
-      speed:.35+(i%4)*.12,phase:i*1.77,wait:2+(i%6),action:'routine',model:null,
+      speed:.72+(i%6)*.12,phase:i*1.77,wait:1+(i%5)*.8,action:'routine',model:null,
       relationship:'Sconosciuto'
     };
     if(c.known)known.add(c.id);
@@ -471,34 +566,52 @@ export function createCitySystems({THREE:Three=THREE,scene,player,car,getPositio
   function updateCitizens(dt,time){
     const p=position();
     citizens.forEach((c,i)=>{
-      const dx=c.targetX-c.x,dz=c.targetZ-c.z,dist=Math.hypot(dx,dz);
+      const playerDistance=Math.hypot(c.x-p.x,c.z-p.z);
       c.wait-=dt;
       if(c.action==='calling'&&c.wait<=0)c.action='routine';
       if(c.action==='flee'){
-        c.targetX=c.x+(c.x-p.x)*1.8;c.targetZ=c.z+(c.z-p.z)*1.8;
+        const away=c.routeAxis==='x'?Math.sign(c.x-p.x):Math.sign(c.z-p.z);
+        const direction=away||((i%2)?1:-1);
+        if(c.routeAxis==='x'){c.targetX=clamp(c.x+direction*24,c.routeMin,c.routeMax);c.targetZ=c.lane;}
+        else{c.targetZ=clamp(c.z+direction*24,c.routeMin,c.routeMax);c.targetX=c.lane;}
         c.wait=0;c.action='escaping';
       }
-      if(c.action==='escaping'&&Math.hypot(c.x-p.x,c.z-p.z)>32)c.action='routine';
-      if(dist>.8&&c.wait<=0&&c.action!=='calling'){
-        const step=Math.min(dist,c.speed*dt*(c.action==='escaping'?2.4:1));
-        c.x+=dx/dist*step;c.z+=dz/dist*step;
+      if(c.action==='escaping'&&playerDistance>35)c.action='routine';
+      const dx=c.routeAxis==='x'?c.targetX-c.x:0;
+      const dz=c.routeAxis==='z'?c.targetZ-c.z:0;
+      const dist=Math.hypot(dx,dz);
+      if(dist>.35&&c.wait<=0&&c.action!=='calling'){
+        const step=Math.min(dist,c.speed*dt*(c.action==='escaping'?1.65:1));
+        c.x+=dx/(dist||1)*step;c.z+=dz/(dist||1)*step;
         c.model.rotation.y=Math.atan2(dx,dz);
         c.model.userData.walking=true;
       }else{
         c.model.userData.walking=false;
         if(c.wait<=0&&c.action==='routine'){
-          const radius=c.job==='Portuale'?20:10;
-          c.targetX=c.x+(Math.random()-.5)*radius;
-          c.targetZ=c.z+(Math.random()-.5)*radius;
-          c.targetX=clamp(c.targetX,-425,425);c.targetZ=clamp(c.targetZ,-425,425);
-          c.wait=4+Math.random()*9;
+          const destination=c.routeMin+Math.random()*(c.routeMax-c.routeMin);
+          if(c.routeAxis==='x'){c.targetX=destination;c.targetZ=c.lane;}
+          else{c.targetZ=destination;c.targetX=c.lane;}
+          c.wait=2.5+Math.random()*5;
         }
       }
       c.model.position.set(c.x,0,c.z);
-      const phase=time*5+c.phase;
-      c.model.userData.legs.forEach((leg,j)=>leg.rotation.x=c.model.userData.walking?Math.sin(phase+j*Math.PI)*.42:0);
-      c.model.userData.arms.forEach((arm,j)=>arm.rotation.x=c.model.userData.walking?Math.sin(phase+j*Math.PI)*.24:0);
-      if(!known.has(c.id)&&Math.hypot(c.x-p.x,c.z-p.z)<2.9&&c.temper<.3&&Math.random()<dt*.1){
+      c.model.visible=playerDistance<235;
+      const phase=time*(3.25+c.speed*.9)+c.phase;
+      const gait=c.model.userData.walking?1:0;
+      c.model.userData.legs.forEach((leg,j)=>{
+        const swing=Math.sin(phase+j*Math.PI);
+        leg.rotation.x=swing*.43*gait;
+        c.model.userData.knees[j].rotation.x=Math.max(0,-swing)*.72*gait;
+      });
+      c.model.userData.arms.forEach((arm,j)=>{
+        arm.rotation.x=-Math.sin(phase+j*Math.PI)*.34*gait;
+        arm.rotation.z=(j===0?-1:1)*.025;
+        c.model.userData.elbows[j].rotation.x=(.12+Math.max(0,Math.sin(phase+j*Math.PI))*.28)*gait;
+      });
+      c.model.userData.torso.position.y=1.34+(gait?Math.abs(Math.sin(phase*2))*.025:0);
+      c.model.userData.torso.rotation.z=gait?Math.sin(phase)*.025:0;
+      c.model.userData.head.rotation.y=Math.sin(time*.7+c.phase)*.055;
+      if(!known.has(c.id)&&playerDistance<2.9&&c.temper<.3&&Math.random()<dt*.1){
         c.model.rotation.y=Math.atan2(p.x-c.x,p.z-c.z);
       }
     });
