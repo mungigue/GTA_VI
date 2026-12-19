@@ -1,6 +1,6 @@
 # VICE COAST — browser open-world
 
-Una vertical slice 3D per browser costruita con Three.js 0.187. Include una città costiera procedurale, edifici istanziati, asfalto PBR, HDRI, acqua animata, traffico e auto in scala reale. La build 0.4.0 aggiunge cittadini persistenti, conversazioni contestuali, smartphone diegetico, economia, social cittadini, meteo e risposta della polizia.
+Una vertical slice 3D per browser costruita con Three.js 0.187. Include una città costiera procedurale, edifici istanziati, asfalto PBR, HDRI, acqua animata, traffico e auto in scala reale. La build 0.6.0 aggiunge cittadini persistenti, conversazioni contestuali, smartphone diegetico, economia, social cittadini, meteo e risposta della polizia.
 
 ## Avvio con un doppio clic (Windows)
 
@@ -12,7 +12,7 @@ Una vertical slice 3D per browser costruita con Three.js 0.187. Include una citt
 
 Per chiudere, torna alla finestra del launcher e premi **CTRL+C**.
 
-È necessaria una connessione Internet per Three.js, i modelli GLB, le texture PBR, l'HDRI e i font.
+È necessaria una connessione Internet per Three.js, le texture PBR, l'HDRI e i font. Auto, palme, edifici e personaggi procedurali sono generati localmente.
 
 ## Ray tracing reale
 
@@ -53,9 +53,9 @@ Comandi rapidi da provare: esci dall'auto con **E**, avvicinati alla persona sul
 
 ## Grafica e asset
 
-- Auto: modelli GLB Innerscene CC0 con dimensioni in metri; il modello del giocatore è circa 4,63 × 2,09 × 1,19 m.
+- Auto: carrozzerie procedurali locali con tre sagome, ruote e dettagli generati in scena.
 - Asfalto PBR e HDRI: Poly Haven CC0.
-- Edifici, illuminazione, palme, traffico e dettagli: scena procedurale e modelli GLB CC0.
+- Edifici, illuminazione, palme, traffico, cittadini e dettagli: scena procedurale locale.
 - Edifici, lampioni, segnaletica e traffico usano instancing per ridurre le draw call.
 - La risoluzione del renderer si adatta in base al frame time, con limite iniziale al pixel ratio.
 
