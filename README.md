@@ -66,6 +66,8 @@ Il progetto è originale e indipendente: non include asset o contenuti ufficiali
 Per il primo utilizzo, apri **Settings → Pages**:
 https://github.com/mungigue/GTA_VI/settings/pages
 
+**Nota:** Pages deve essere abilitato una volta dal proprietario della repository. Al momento il workflow segnala che il sito Pages non è ancora configurato; dopo aver selezionato GitHub Actions, ogni push su `main` pubblicherà automaticamente la build.
+
 In **Build and deployment**, imposta **Source: GitHub Actions**. Dopo che il workflow termina con esito verde, il gioco sarà disponibile a:
 
 **https://mungigue.github.io/GTA_VI/**
