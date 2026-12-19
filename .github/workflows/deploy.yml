@@ -37,6 +37,7 @@ jobs:
             style.css
             game.js
             city-systems.js
+            favicon.svg
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
