@@ -70,7 +70,7 @@ function configureRenderer(){
   renderer.setSize(window.innerWidth,window.innerHeight,false);
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.12;
+  renderer.toneMappingExposure=0.96;
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.setClearColor(0x91a4a8);
@@ -136,9 +136,9 @@ function initScene(){
   camera.position.set(0,9,26);
   clock=new THREE.Clock();
 
-  const hemi=new THREE.HemisphereLight(0xcce8f0,0x3a4544,1.15);
+  const hemi=new THREE.HemisphereLight(0xcce8f0,0x3a4544,0.82);
   scene.add(hemi);
-  sunLight=new THREE.DirectionalLight(0xffd0a4,3.4);
+  sunLight=new THREE.DirectionalLight(0xffd0a4,2.25);
   sunLight.position.set(-190,220,-150);
   sunLight.castShadow=true;
   sunLight.shadow.mapSize.set(3072,3072);
@@ -148,9 +148,9 @@ function initScene(){
   sunLight.shadow.bias=-0.00018;
   sunLight.shadow.normalBias=0.025;
   scene.add(sunLight);
-  const fill=new THREE.DirectionalLight(0x91d4df,0.65);
+  const fill=new THREE.DirectionalLight(0x91d4df,0.34);
   fill.position.set(180,70,190);scene.add(fill);
-  const bounce=new THREE.HemisphereLight(0xf4d8bf,0x47535a,0.35);
+  const bounce=new THREE.HemisphereLight(0xf4d8bf,0x47535a,0.2);
   scene.add(bounce);
 }
 
@@ -1153,6 +1153,21 @@ function updatePlayer(dt){
     const playerHit=obstacles.some(o=>Math.abs(player.position.x-o.x)<o.hw+0.45&&Math.abs(player.position.z-o.z)<o.hd+0.45);
     if(playerHit){player.position.x=oldPlayerX;player.position.z=oldPlayerZ;}
     player.rotation.y=Math.atan2(dir.x,dir.z)+Math.PI;
+    const walking=dir.lengthSq()>0;
+    const gaitPhase=clock.elapsedTime*7.2;
+    const rig=player.userData;
+    if(rig&&rig.legs){
+      rig.legs.forEach((hip,j)=>{
+        const swing=Math.sin(gaitPhase+j*Math.PI);
+        hip.rotation.x=walking?swing*.43:0;
+        rig.knees[j].rotation.x=walking?Math.max(0,-swing)*.72:0;
+      });
+      rig.arms.forEach((arm,j)=>{
+        arm.rotation.x=walking?-Math.sin(gaitPhase+j*Math.PI)*.34:0;
+        rig.elbows[j].rotation.x=walking?.18+Math.max(0,Math.sin(gaitPhase+j*Math.PI))*.24:0;
+      });
+      rig.torso.position.y=1.34+(walking?Math.abs(Math.sin(gaitPhase*2))*.025:0);
+    }
     setCamera(dt,player.position.clone(),0);
     updateDistrict(player.position.x,player.position.z);
     if(player.position.distanceTo(missions[missionIndex].pos)<12){
