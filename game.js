@@ -8,7 +8,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createCitySystems } from './city-systems.js';
 
 const $ = (id) => document.getElementById(id);
-const canvas = $('world');
+let canvas = $('world');
 const boot = $('boot');
 const loading = $('loading');
 const hud = $('hud');
@@ -64,14 +64,7 @@ const rand = seeded;
 
 
 
-async function initRenderer(){
-  renderer = new THREE_WEBGPU.WebGPURenderer({
-    canvas,
-    antialias: true,
-    alpha: false,
-    powerPreference: 'high-performance',
-    outputBufferType: THREE.HalfFloatType
-  });
+function configureRenderer(){
   adaptivePixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
   renderer.setPixelRatio(adaptivePixelRatio);
   renderer.setSize(window.innerWidth,window.innerHeight,false);
@@ -81,8 +74,58 @@ async function initRenderer(){
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.setClearColor(0x91a4a8);
-  await renderer.init();
-  rayTracingAvailable = Boolean(renderer.backend && renderer.backend.isWebGPUBackend);
+}
+
+async function initRenderer(){
+  const options={
+    canvas,
+    antialias:true,
+    alpha:false,
+    powerPreference:'high-performance',
+    outputBufferType:THREE.HalfFloatType
+  };
+
+  // Prefer WebGPU, but do not leave the player at the title screen on
+  // browsers or GPUs that do not expose a working WebGPU adapter.
+  if(navigator.gpu){
+    try{
+      renderer=new THREE_WEBGPU.WebGPURenderer(options);
+      configureRenderer();
+      let timeoutId;
+      try{
+        await Promise.race([
+          renderer.init(),
+          new Promise((_,reject)=>{
+            timeoutId=window.setTimeout(
+              ()=>reject(new Error('WebGPU initialization timeout')),
+              12000
+            );
+          })
+        ]);
+      }finally{
+        if(timeoutId)window.clearTimeout(timeoutId);
+      }
+      rayTracingAvailable=Boolean(renderer.backend&&renderer.backend.isWebGPUBackend);
+    }catch(err){
+      console.warn('WebGPU non disponibile, passo a WebGL 2:',err);
+      try{renderer?.dispose();}catch(_){}
+      renderer=null;
+      // A canvas cannot switch graphics context types once a backend has
+      // requested one. Replace it before creating the WebGL renderer.
+      const fallbackCanvas=document.createElement('canvas');
+      fallbackCanvas.id='world';
+      fallbackCanvas.setAttribute('aria-label','Mondo 3D del gioco');
+      canvas.replaceWith(fallbackCanvas);
+      canvas=fallbackCanvas;
+    }
+  }
+
+  if(!renderer){
+    renderer=new THREE.WebGLRenderer(options);
+    configureRenderer();
+    rayTracingAvailable=false;
+  }
+
   renderer.info.autoReset=true;
 }
 function initScene(){
@@ -1135,11 +1178,15 @@ async function startGame(){
   started=true;
   boot.classList.add('hidden');
   loading.classList.remove('hidden');
-  $('load-progress').style.width='24%';
+  $('load-progress').style.width='12%';
+  $('load-label').textContent='INIZIALIZZAZIONE GRAFICA...';
   try{
     await initRenderer();
+    $('load-progress').style.width='32%';
+    $('load-label').textContent=rayTracingAvailable?'PREPARAZIONE SCENA WEBGPU...':'PREPARAZIONE SCENA WEBGL 2...';
     initScene();
     $('load-progress').style.width='52%';
+    $('load-label').textContent='GENERAZIONE DELLA CITTÀ...';
     createWorld();
     $('load-progress').style.width='88%';
     window.addEventListener('resize',resize);
