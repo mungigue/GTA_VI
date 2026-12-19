@@ -619,7 +619,7 @@ function createBuildings(){
     const paletteIndex=Math.floor(bucketIndex/3),styleIndex=bucketIndex%3;
     const color=palettes[paletteIndex];
     const texture=createFacadeTexture(120+paletteIndex*3+styleIndex,color);
-    const wall=new THREE.MeshStandardMaterial({map:texture,roughness:styleIndex===0?.68:.82,metalness:styleIndex===0?.16:.035});
+    const wall=new THREE.MeshStandardMaterial({map:texture,roughness:styleIndex===0 ? .68 : .82,metalness:styleIndex===0?.16:.035});
     const side=new THREE.MeshStandardMaterial({map:texture,roughness:.84,metalness:.035,color:0xe2e1d9});
     const roof=makeMat(0x535e5d,.88,.12);
     const foundation=makeMat(0x555d5b,.91);
