@@ -1,6 +1,6 @@
 # VICE COAST — browser open-world
 
-Una vertical slice 3D per browser, costruita con Three.js 0.187 e WebGPU, con fallback automatico a WebGL 2. La città include una griglia urbana più ampia, edifici istanziati, asfalto PBR, HDRI, acqua animata, traffico e auto in scala reale.
+Una vertical slice 3D per browser costruita con Three.js 0.187. Include una città costiera procedurale, edifici istanziati, asfalto PBR, HDRI, acqua animata, traffico e auto in scala reale. La build 0.4.0 aggiunge cittadini persistenti, conversazioni contestuali, smartphone diegetico, economia, social cittadini, meteo e risposta della polizia.
 
 ## Avvio con un doppio clic (Windows)
 
@@ -37,6 +37,20 @@ Questa modalità richiede un browser con **WebGPU** e una GPU compatibile. Se We
 | P | Ray tracing foto (solo WebGPU) |
 | ESC | Pausa |
 
+## Città viva — sistemi 0.4.0
+
+- **12 cittadini identificabili** con età, professione, quartiere, stato civile, tratti caratteriali e profili di memoria differenti. Le persone camminano, cambiano destinazione e reagiscono a paura, fiducia, rabbia e gratitudine.
+- **Dialogo libero contestuale**: avvicinati a un cittadino e premi **F**. Puoi scrivere domande, scuse, complimenti, minacce, richieste di lavoro o offerte di denaro. Le risposte e le reazioni dipendono dal profilo e dagli incontri precedenti.
+- **Dossier cittadini**: i profili vengono sbloccati quando incontri una persona; la cronologia delle conversazioni rimane consultabile dallo smartphone.
+- **Economia**: denaro contante, saldo bancario, depositi e prelievi. Puoi offrire denaro durante i dialoghi; le persone ricordano i favori e reagiscono.
+- **Ordine pubblico**: minacce e rapine possono generare testimoni, chiamate alla polizia, livello di ricercato e pattuglie che inseguono il giocatore.
+- **Mondo dinamico**: orologio accelerato, variazioni del meteo, pioggia 3D e asfalto più riflettente durante gli acquazzoni. Il feed social riceve aggiornamenti generati dagli eventi e dalla vita quotidiana.
+- **Salvataggio locale**: progressi, contanti, conto, contatti, relazioni e conversazioni sono salvati in `localStorage` nel browser utilizzato.
+
+Le conversazioni sono gestite da un **motore locale a regole e stato**: non è collegato a un servizio LLM remoto e non genera dialoghi vocali. La persistenza è locale al browser, non sincronizzata fra dispositivi. La simulazione è una vertical slice giocabile, non una riproduzione letterale di ogni sistema AAA descritto nel master prompt.
+
+Comandi rapidi da provare: esci dall'auto con **E**, avvicinati alla persona sul marciapiede e premi **F**; chiedi `come ti chiami?`, `che lavoro fai?`, `che ora è?` oppure scrivi `ti offro 50`. Premi **TAB** per aprire il telefono e consultare il dossier, la banca e i social.
+
 ## Grafica e asset
 
 - Auto: modelli GLB Innerscene CC0 con dimensioni in metri; il modello del giocatore è circa 4,63 × 2,09 × 1,19 m.
@@ -58,4 +72,4 @@ In **Build and deployment**, imposta **Source: GitHub Actions**. Dopo che il wor
 
 ## Stato del progetto
 
-**0.3.1 — Pre-alpha.** Renderer WebGPU, modalità path tracing statica, auto in scala reale e orientamento corretto, edifici e strade ottimizzati. Non è ancora un gioco AAA: i modelli e la città sono una base giocabile che continuerà a richiedere asset ambientali più dettagliati, animazioni, fisica, audio, personaggi e missioni complete.
+**0.4.0 — Pre-alpha.** Renderer WebGPU, modalità path tracing statica, auto in scala reale e orientamento corretto, edifici e strade ottimizzati. Non è ancora un gioco AAA: il progetto è una vertical slice browser con guida 3D, città procedurale e simulazione sociale locale. Restano da sviluppare animazioni avanzate, collisioni complete, audio spaziale, missioni ramificate, backend LLM e persistenza remota.
