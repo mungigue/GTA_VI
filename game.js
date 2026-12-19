@@ -1240,7 +1240,7 @@ async function toggleRayTracing(){
     $('raytrace').classList.remove('active');
     $('raytrace').innerHTML='<b>RT</b><small>FOTO</small>';
     paused=false;
-    clock.getDelta();
+    clock.reset();
     requestAnimationFrame(animate);
     showToast('RAY TRACING NON AVVIATO · CONTROLLA WEBGPU');
   }
@@ -1250,7 +1250,7 @@ function pauseGame(){
   paused=true;pauseScreen.classList.remove('hidden');
 }
 function resumeGame(){
-  pauseScreen.classList.add('hidden');paused=false;clock.getDelta();
+  pauseScreen.classList.add('hidden');paused=false;clock.reset();
 }
 
 $('play').addEventListener('click',startGame);
