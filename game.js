@@ -3,8 +3,7 @@ import * as THREE_WEBGPU from 'three/webgpu';
 import { WebGPUPathTracer } from 'three-gpu-pathtracer/webgpu/WebGPUPathTracer.js';
 import { GenerateMeshBVHWorker } from 'three-mesh-bvh/worker';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { createCitySystems } from './city-systems.js';
 
 const $ = (id) => document.getElementById(id);
@@ -72,7 +71,7 @@ function configureRenderer(){
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=0.96;
   renderer.shadowMap.enabled=true;
-  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type=THREE.PCFShadowMap;
   renderer.setClearColor(0x91a4a8);
 }
 
@@ -81,7 +80,6 @@ async function initRenderer(){
     canvas,
     antialias:true,
     alpha:false,
-    powerPreference:'high-performance',
     outputBufferType:THREE.HalfFloatType
   };
 
@@ -121,7 +119,7 @@ async function initRenderer(){
   }
 
   if(!renderer){
-    renderer=new THREE.WebGLRenderer(options);
+    renderer=new THREE.WebGLRenderer({...options,powerPreference:'high-performance'});
     configureRenderer();
     rayTracingAvailable=false;
   }
@@ -134,7 +132,8 @@ function initScene(){
   scene.fog=new THREE.FogExp2(0xa9b9b6,0.00115);
   camera=new THREE.PerspectiveCamera(68,window.innerWidth/window.innerHeight,0.1,1000000);
   camera.position.set(0,9,26);
-  clock=new THREE.Clock();
+  clock=new THREE.Timer();
+  clock.connect(document);
 
   const hemi=new THREE.HemisphereLight(0xcce8f0,0x3a4544,0.82);
   scene.add(hemi);
@@ -873,105 +872,8 @@ function createWorld(){
   });
 }
 
-function prepareVehicleModel(source,dimensions={width:2.05,height:1.25,length:4.63}){
-  const model=source.clone(true);
-  model.updateMatrixWorld(true);
-  let bounds=new THREE.Box3().setFromObject(model);
-  let size=bounds.getSize(new THREE.Vector3());
-
-  // Models from the library are authored with their nose on +X or +Z.
-  // Our driving code uses -Z as forward, so rotate to that convention explicitly.
-  model.rotation.y=size.x>size.z?-Math.PI/2:Math.PI;
-  model.updateMatrixWorld(true);
-  bounds.setFromObject(model);
-  size=bounds.getSize(new THREE.Vector3());
-
-  // Keep every car in real-world metres: supercar 4.63 x 2.09 x 1.19 m,
-  // sedan 4.55 x 1.95 x 1.48 m. This prevents a model changing scale by import.
-  model.scale.set(
-    dimensions.width/Math.max(size.x,0.001),
-    dimensions.height/Math.max(size.y,0.001),
-    dimensions.length/Math.max(size.z,0.001)
-  );
-  model.updateMatrixWorld(true);
-  bounds.setFromObject(model);
-  model.position.x-=(bounds.min.x+bounds.max.x)*0.5;
-  model.position.z-=(bounds.min.z+bounds.max.z)*0.5;
-  model.position.y-=bounds.min.y;
-  model.updateMatrixWorld(true);
-  model.traverse((obj)=>{
-    if(obj.isMesh){
-      obj.castShadow=true;
-      obj.receiveShadow=true;
-      if(Array.isArray(obj.material))obj.material.forEach(m=>{if(m){m.envMapIntensity=1.1;}});
-      else if(obj.material)obj.material.envMapIntensity=1.1;
-    }
-  });
-  return model;
-}
-function preparePalmModel(source){
-  const model=source.clone(true);
-  model.updateMatrixWorld(true);
-  let bounds=new THREE.Box3().setFromObject(model);
-  let size=bounds.getSize(new THREE.Vector3());
-  const factor=8.9/Math.max(size.y,0.001);
-  model.scale.setScalar(factor);
-  model.updateMatrixWorld(true);
-  bounds.setFromObject(model);
-  model.position.x-=(bounds.min.x+bounds.max.x)*0.5;
-  model.position.z-=(bounds.min.z+bounds.max.z)*0.5;
-  model.position.y-=bounds.min.y;
-  model.updateMatrixWorld(true);
-  model.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;}});
-  return model;
-}
-function replaceVisual(target,template){
-  if(!target||!template)return;
-  target.children.forEach(child=>{child.visible=false;});
-  const visual=template.clone(true);
-  const wheels=[];
-  visual.traverse(obj=>{
-    if(obj===visual||!/(wheel|tire|tyre|rim)/i.test(obj.name||''))return;
-    let parent=obj.parent,hasWheelAncestor=false;
-    while(parent&&parent!==visual){
-      if(/(wheel|tire|tyre|rim)/i.test(parent.name||'')){hasWheelAncestor=true;break;}
-      parent=parent.parent;
-    }
-    if(!hasWheelAncestor)wheels.push(obj);
-  });
-  target.userData.modelWheels=wheels;
-  target.add(visual);
-}
-
-async function loadCommunityModels(){
-  const gltfLoader=new GLTFLoader();
-  const sedanUrl='https://files.innerscene.com/library/sedan-car-42109739/75c64c1b3c8b03734314/sedan-original.glb';
-  const supercarUrl='https://files.innerscene.com/library/generic-mid-engine-supercar-73f252c5/b41b620d8a8890b1b70a/generic-mid-engine-supercar.glb';
-  const palmUrl='https://files.innerscene.com/library/palm-detailed-a8777b8c/6c1f074e83cdb7dbaeae/palm-detailed.glb';
-  const [supercar,sedan,palm]=await Promise.allSettled([
-    gltfLoader.loadAsync(supercarUrl),
-    gltfLoader.loadAsync(sedanUrl),
-    gltfLoader.loadAsync(palmUrl)
-  ]);
-
-  if(supercar.status==='fulfilled'){
-    const template=prepareVehicleModel(supercar.value.scene,{width:2.09,height:1.19,length:4.631});
-    replaceVisual(car,template);
-  }else console.warn('Modello supercar non disponibile: uso il veicolo di riserva.',supercar.reason);
-
-  if(sedan.status==='fulfilled'){
-    const template=prepareVehicleModel(sedan.value.scene,{width:1.95,height:1.48,length:4.55});
-    traffic.forEach((item,index)=>{if(index%3===0)replaceVisual(item.mesh,template);});
-  }else console.warn('Modello berlina non disponibile: uso i veicoli di riserva.',sedan.reason);
-
-  if(palm.status==='fulfilled'){
-    const template=preparePalmModel(palm.value.scene);
-    palmGroups.forEach(group=>{
-      group.children.forEach(child=>{child.visible=false;});
-      group.add(template.clone(true));
-    });
-  }else console.warn('Modello palma non disponibile: uso la palma procedurale.',palm.reason);
-}
+// Community GLB endpoints were removed: their host does not provide browser CORS headers.
+// The city now uses its locally generated vehicle and palm meshes, so startup is self-contained.
 
 function loadRealisticAssets(){
   const loader=new THREE.TextureLoader();
@@ -983,7 +885,7 @@ function loadRealisticAssets(){
     return tex;
   };
 
-  const assetTasks=[loadCommunityModels()];
+  const assetTasks=[];
   assetTasks.push(loader.loadAsync('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_01/asphalt_01_diff_1k.jpg').then(tex=>{
     textureOptions(tex,85,2);
     roadMaterial.map=tex;
@@ -1009,21 +911,13 @@ function loadRealisticAssets(){
     const vertical=tex.clone();vertical.repeat.set(2,85);vertical.needsUpdate=true;
     roadVerticalMaterial.roughnessMap=vertical;roadVerticalMaterial.needsUpdate=true;
   }));
-  assetTasks.push(new RGBELoader().setDataType(THREE.HalfFloatType).loadAsync(
+  assetTasks.push(new HDRLoader().setDataType(THREE.HalfFloatType).loadAsync(
     'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/sunset_jhbcentral_1k.hdr'
   ).then(hdr=>{
     hdr.mapping=THREE.EquirectangularReflectionMapping;
-    try{
-      const pmrem=new THREE.PMREMGenerator(renderer);
-      if(typeof pmrem.compileEquirectangularShader==='function')pmrem.compileEquirectangularShader();
-      environmentTarget=pmrem.fromEquirectangular(hdr);
-      scene.environment=environmentTarget.texture;
-      hdr.dispose();
-      pmrem.dispose();
-    }catch(err){
-      console.warn('PMREM non disponibile su questo backend: uso direttamente l’HDRI.',err);
-      scene.environment=hdr;
-    }
+    // WebGPURenderer handles equirectangular scene.environment textures natively.
+    // Avoid PMREMGenerator here: its legacy ShaderMaterial path is WebGL-only.
+    scene.environment=hdr;
     scene.environmentIntensity=0.82;
   }));
   qualityAssetsReady=Promise.allSettled(assetTasks);
@@ -1155,7 +1049,7 @@ function updatePlayer(dt){
     if(playerHit){player.position.x=oldPlayerX;player.position.z=oldPlayerZ;}
     player.rotation.y=Math.atan2(dir.x,dir.z)+Math.PI;
     const walking=dir.lengthSq()>0;
-    const gaitPhase=clock.elapsedTime*7.2;
+    const gaitPhase=clock.getElapsed()*7.2;
     const rig=player.userData;
     if(rig&&rig.legs){
       rig.legs.forEach((hip,j)=>{
@@ -1229,8 +1123,9 @@ function tuneRenderResolution(dt){
 function animate(){
   requestAnimationFrame(animate);
   if(paused||!renderer||rayTracingActive)return;
+  clock.update();
   const dt=Math.min(clock.getDelta(),0.04);
-  const time=clock.elapsedTime;
+  const time=clock.getElapsed();
   updatePlayer(dt);
   updateWorld(dt,time);
   if(citySystems)citySystems.update(dt,time);
@@ -1299,7 +1194,7 @@ async function toggleRayTracing(){
     $('raytrace').classList.remove('active');
     $('raytrace').innerHTML='<b>RT</b><small>FOTO</small>';
     paused=false;
-    clock.getDelta();
+    clock.reset();
     showToast('RAY TRACING OFF · GUIDA ATTIVA');
     requestAnimationFrame(animate);
     return;
