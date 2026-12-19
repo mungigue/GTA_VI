@@ -18,7 +18,7 @@ const PROFILES = [
 
 const COLORS = [0x34566a,0x76513d,0x9a6756,0x263e48,0x8c4c58,0x475f4d,0x6a587b,0x9b8056,0x59666e,0x385d67,0x7d6654,0x5a5960];
 const ANCHORS = [
-  [-9,12],[-18,27],[14,31],[23,18],[-28,-12],[31,-24],[-35,35],[42,8],
+  [7,20],[-18,27],[14,31],[23,18],[-28,-12],[31,-24],[-35,35],[42,8],
   [-112,18],[108,-22],[205,24],[395,8]
 ];
 
@@ -336,6 +336,8 @@ export function createCitySystems({THREE:Three=THREE,scene,player,car,getPositio
   function respond(c,raw){
     const t=raw.toLowerCase().trim();
     if(!t)return 'Dimmi, ti ascolto.';
+    if(/(che ora|che ore|orario|ora è)/.test(t))return 'Sono le '+clockText(simMinutes)+'. Qui il tempo sembra correre più in fretta del normale.';
+    if(/(meteo|piove|tempo fuori|caldo|temperatura)/.test(t))return 'In questo momento il tempo è '+weather.toLowerCase()+'. A Vice Coast può cambiare molto in fretta.';
     if(/(rapin|dammi i soldi|svuota le tasche|portafoglio)/.test(t))return robbery(c);
     if(/(ti uccido|ti ammazzo|ti faccio male|ti sparo|minacci)/.test(t)){
       c.fear=clamp(c.fear+35,0,100);c.trust=clamp(c.trust-28,0,100);
