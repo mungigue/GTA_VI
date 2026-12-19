@@ -27,6 +27,18 @@ jobs:
         run: |
           node --input-type=module --check < game.js
           node --input-type=module --check < city-systems.js
+      - name: Package downloadable game
+        run: |
+          mkdir -p package
+          cp index.html style.css game.js city-systems.js favicon.svg README.md AVVIA_GIOCO.bat avvia-gioco.ps1 package/
+          cd package
+          zip -r ../VICE_COAST_fixed.zip .
+      - name: Upload downloadable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: VICE_COAST_fixed
+          path: VICE_COAST_fixed.zip
+          if-no-files-found: error
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload static site
