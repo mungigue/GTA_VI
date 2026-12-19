@@ -32,6 +32,7 @@ jobs:
             index.html
             style.css
             game.js
+            city-systems.js
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
