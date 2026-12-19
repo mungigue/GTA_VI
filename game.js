@@ -1201,7 +1201,8 @@ function updateWorld(dt,time){
   oceanWaves.forEach((w,i)=>{w.position.z+=Math.sin(time*0.7+i)*dt*0.7;if(w.position.z>170)w.position.z=-170;});
   traffic.forEach(t=>{
     t.mesh.position.z+=t.dir*t.speed*dt;
-    if(t.mesh.userData.wheels)t.mesh.userData.wheels.forEach(w=>w.rotation.x-=t.dir*t.speed*dt/0.355);\n    if(t.mesh.userData.modelWheels)t.mesh.userData.modelWheels.forEach(w=>w.rotation.x-=t.dir*t.speed*dt/0.36);
+    if(t.mesh.userData.wheels)t.mesh.userData.wheels.forEach(w=>w.rotation.x-=t.dir*t.speed*dt/0.355);
+    if(t.mesh.userData.modelWheels)t.mesh.userData.modelWheels.forEach(w=>w.rotation.x-=t.dir*t.speed*dt/0.36);
     if(t.mesh.position.z>135)t.mesh.position.z=-135;
     if(t.mesh.position.z<-135)t.mesh.position.z=135;
   });
