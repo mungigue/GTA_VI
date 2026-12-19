@@ -854,10 +854,10 @@ function createWorld(){
   createStreetFurniture();
   createTraffic();
   car=createCar(0x1f465e,1);
-  car.position.set(0,0,18);
+  car.position.set(0,0,3.2);
   scene.add(car);
   player=createPerson();
-  player.position.set(3,0,18);
+  player.position.set(3,0,4.8);
   player.visible=false;
   scene.add(player);
   createBeacon();
@@ -961,7 +961,7 @@ async function loadCommunityModels(){
 
   if(sedan.status==='fulfilled'){
     const template=prepareVehicleModel(sedan.value.scene,{width:1.95,height:1.48,length:4.55});
-    traffic.forEach(item=>replaceVisual(item.mesh,template));
+    traffic.forEach((item,index)=>{if(index%3===0)replaceVisual(item.mesh,template);});
   }else console.warn('Modello berlina non disponibile: uso i veicoli di riserva.',sedan.reason);
 
   if(palm.status==='fulfilled'){
@@ -1201,7 +1201,7 @@ function updateWorld(dt,time){
   oceanWaves.forEach((w,i)=>{w.position.z+=Math.sin(time*0.7+i)*dt*0.7;if(w.position.z>170)w.position.z=-170;});
   traffic.forEach(t=>{
     t.mesh.position.z+=t.dir*t.speed*dt;
-    if(t.mesh.userData.modelWheels)t.mesh.userData.modelWheels.forEach(w=>w.rotation.x-=t.dir*t.speed*dt/0.36);
+    if(t.mesh.userData.wheels)t.mesh.userData.wheels.forEach(w=>w.rotation.x-=t.dir*t.speed*dt/0.355);\n    if(t.mesh.userData.modelWheels)t.mesh.userData.modelWheels.forEach(w=>w.rotation.x-=t.dir*t.speed*dt/0.36);
     if(t.mesh.position.z>135)t.mesh.position.z=-135;
     if(t.mesh.position.z<-135)t.mesh.position.z=135;
   });
