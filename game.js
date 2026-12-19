@@ -5,6 +5,7 @@ import { GenerateMeshBVHWorker } from 'three-mesh-bvh/worker';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createCitySystems } from './city-systems.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('world');
@@ -20,6 +21,7 @@ let rayTracer, rayTracingActive = false, rayTracingBuilding = false, rayTracingA
 let skyDome, qualityAssetsReady = Promise.resolve();
 let adaptivePixelRatio = 1, perfElapsed = 0, perfFrames = 0;
 let car, player, beacon, beaconRing, oceanWaves = [];
+let citySystems = null;
 let traffic = [];
 let windowsMesh;
 let roadMaterial, roadVerticalMaterial, environmentTarget, sunLight, oceanSurface;
@@ -753,6 +755,15 @@ function createWorld(){
   scene.add(player);
   createBeacon();
   qualityAssetsReady=loadRealisticAssets();
+  citySystems=createCitySystems({
+    THREE,scene,player,car,
+    getPosition:()=>inCar?car.position:player.position,
+    isInVehicle:()=>inCar,
+    getSpeed:()=>inCar?velocity:0,
+    showToast,
+    sunLight,
+    roadMaterial
+  });
 }
 
 function prepareVehicleModel(source,dimensions={width:2.05,height:1.25,length:4.63}){
@@ -1099,6 +1110,7 @@ function animate(){
   const time=clock.elapsedTime;
   updatePlayer(dt);
   updateWorld(dt,time);
+  if(citySystems)citySystems.update(dt,time);
   renderer.render(scene,camera);
   tuneRenderResolution(dt);
   frameCount++;
