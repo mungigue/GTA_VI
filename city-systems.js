@@ -610,7 +610,7 @@ export function createCitySystems({THREE:Three=THREE,scene,player,car,getPositio
       if(activeCitizen)closeChat();else closePhone();
       return;
     }
-    if(typing)return;
+    if(typing){e.stopPropagation();return;}
     if(e.code==='Tab'){
       e.preventDefault();e.stopPropagation();
       if(phoneOpen)closePhone();else openPhone('home');
