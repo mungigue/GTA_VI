@@ -472,7 +472,8 @@ function makeProceduralMaterial(color,type,seed){
 }
 const facadeTextureCache=new Map();
 function createFacadeTexture(seed,baseColor){
-  const facadeStyle=Math.floor(seed)%3;\n  const cacheKey=String(baseColor)+'-'+facadeStyle;
+  const facadeStyle=Math.floor(seed)%3;
+  const cacheKey=String(baseColor)+'-'+facadeStyle;
   if(facadeTextureCache.has(cacheKey))return facadeTextureCache.get(cacheKey);
   const c=document.createElement('canvas');c.width=512;c.height=1024;
   const ctx=c.getContext('2d');
