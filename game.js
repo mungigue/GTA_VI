@@ -1176,7 +1176,7 @@ async function startGame(){
       loading.classList.add('hidden');
       hud.classList.remove('hidden');
       paused=false;
-      clock.start();
+      clock.reset();
       animate();
       showToast(rayTracingAvailable?'VICE COAST · WEBGPU READY':'VICE COAST · PBR MODE');
     },350);
